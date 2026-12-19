@@ -1,0 +1,19 @@
+:root{font-family:system-ui,sans-serif;color:#173c37;background:#f5f4ef;font-size:16px}
+*{box-sizing:border-box}body{margin:0}header,main,footer{max-width:1120px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cedbd2}
+h1{margin:4px 0;font-size:30px;letter-spacing:-1px}.eyebrow{font-size:11px;letter-spacing:3px;font-weight:700}
+h2{letter-spacing:-.6px}.hero{padding:32px 0}.hero h2{font-size:clamp(32px,5vw,56px);line-height:1.1;margin:12px 0}
+.hero p{max-width:620px;line-height:1.7}.notice{font-size:13px;color:#56685f}
+section{margin-bottom:38px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:20px}
+.card{background:white;border:1px solid #dce3d9;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:17px}.card p{margin:0}.category{font-size:12px;color:#567268}
+.tile{background:#e7eee3;border-radius:8px;display:grid;place-items:center;height:92px;font-size:28px;font-weight:700}
+button,select,input{font:inherit;border:1px solid #91a99c;border-radius:7px;padding:10px}
+button{background:#205c4c;color:white;cursor:pointer}button:hover{background:#123e32}button:disabled{opacity:.5;cursor:wait}
+input,select{background:white;color:#173c37}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b78431;outline-offset:2px}
+.section-title{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+dialog{width:min(440px,calc(100% - 32px));border:1px solid #cedbd2;border-radius:12px;padding:24px;color:#173c37}dialog::backdrop{background:#102a25aa}#detail-name{margin:0}
+form{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#search{flex:1;min-width:180px}
+.panel{background:#e8ede4;padding:24px;border-radius:12px}#status{padding:12px;background:#e4eadf;border-radius:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{font-size:12px;color:#56685f}
+@media(max-width:520px){header{align-items:flex-start;gap:16px;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}.card button{font-size:13px}}

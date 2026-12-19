@@ -1,0 +1,5 @@
+# For optional host-side tests/tools only. Docker installs its own dependencies.
+-r api/requirements.txt
+pytest==8.3.5
+PyYAML==6.0.2
+httpx==0.28.1

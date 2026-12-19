@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shopstream.local/schemas/events/v1",
+  "title": "ShopStream event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_type", "event_time", "user_id", "session_id", "properties"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"type": "string", "format": "uuid"},
+    "event_type": {"enum": ["page_view", "product_view", "click", "search", "add_to_cart", "purchase", "form_submit"]},
+    "event_time": {"type": "string", "format": "date-time", "pattern": "(Z|\\+00:00)$"},
+    "user_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "session_id": {"type": "string", "format": "uuid"},
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "product_id": {"type": "string", "pattern": "^p[0-9]{3}$"},
+        "query": {"type": "string", "maxLength": 200},
+        "form_name": {"enum": ["newsletter"]},
+        "page": {"type": "string", "maxLength": 100}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"event_type": {"enum": ["product_view", "click", "add_to_cart", "purchase"]}}},
+      "then": {"properties": {"properties": {"required": ["product_id"]}}}
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "search"}}},
+      "then": {"properties": {"properties": {"required": ["query"]}}}
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "form_submit"}}},
+      "then": {"properties": {"properties": {"required": ["form_name"]}}}
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+name: shopstream
+x-app-env: &app-env
+  KAFKA_BOOTSTRAP: redpanda:9092
+  KAFKA_TOPIC: ${KAFKA_TOPIC:-shopstream.events.v1}
+  CASSANDRA_HOST: cassandra
+  PYTHONPATH: /app
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --reserve-memory
+      - 0M
+      - --overprovisioned
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://redpanda:9092
+    mem_limit: 768m
+    volumes:
+      - broker-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health --exit-when-healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  topic-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      TOPIC: ${KAFKA_TOPIC:-shopstream.events.v1}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for topic in "$${TOPIC}" "$${TOPIC}.clean"; do
+          rpk topic describe "$$topic" --brokers redpanda:9092 >/dev/null 2>&1 ||
+          rpk topic create "$$topic" --brokers redpanda:9092 --partitions 2 --replicas 1 --topic-config retention.ms=604800000
+        done
+    mem_limit: 128m
+  cassandra:
+    image: cassandra:4.1.8
+    environment:
+      MAX_HEAP_SIZE: 384M
+      HEAP_NEWSIZE: 96M
+      CASSANDRA_CLUSTER_NAME: ShopStream
+    mem_limit: 1200m
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+      - ./cassandra/init:/init:ro
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local'"]
+      interval: 20s
+      timeout: 15s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+  schema-init:
+    image: cassandra:4.1.8
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    volumes:
+      - ./cassandra/init:/init:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["cqlsh cassandra -f /init/001_keyspace.cql; cqlsh cassandra -f /init/002_tables.cql"]
+    mem_limit: 192m
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment: *app-env
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    mem_limit: 256m
+    depends_on:
+      topic-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  streaming:
+    profiles: [pipeline]
+    build:
+      context: .
+      dockerfile: streaming/Dockerfile
+    environment:
+      <<: *app-env
+      WATERMARK_DELAY: ${WATERMARK_DELAY:-30 seconds}
+      SHUFFLE_PARTITIONS: ${SHUFFLE_PARTITIONS:-2}
+      ENABLE_WINDOWS: ${ENABLE_WINDOWS:-true}
+    mem_limit: 1400m
+    volumes:
+      - checkpoints:/checkpoints
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+      topic-init:
+        condition: service_completed_successfully
+    restart: "no"
+  batch:
+    profiles: [batch]
+    build:
+      context: .
+      dockerfile: streaming/Dockerfile
+    environment: *app-env
+    mem_limit: 1400m
+    volumes:
+      - ./data:/data
+    command: ["/app/batch/train_cooccurrence.py"]
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+volumes:
+  broker-data:
+  cassandra-data:
+  checkpoints:
